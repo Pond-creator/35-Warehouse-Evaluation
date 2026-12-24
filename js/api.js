@@ -67,8 +67,8 @@ const UI = (() => {
       d.showModal();
     });
   }
-  const alert = (title, text = '') => dialog({ title, html: `<p>${esc(text)}</p>` });
-  const confirm = (title, text, yes) => dialog({ title, html: `<p>${esc(text)}</p>`, buttons: [{ text: 'ยกเลิก', value: false }, { text: yes, value: true, main: true }] });
+  const alert = (title, text = '', ok = 'ตกลง') => dialog({ title, html: `<p>${esc(text)}</p>`, buttons: [{ text: ok, value: true, main: true }] });
+  const confirm = (title, text, yes, no = 'ยกเลิก') => dialog({ title, html: `<p>${esc(text)}</p>`, buttons: [{ text: no, value: false }, { text: yes, value: true, main: true }] });
   function toast(t) {
     const el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = t;
     document.body.append(el); setTimeout(() => el.remove(), 3500);

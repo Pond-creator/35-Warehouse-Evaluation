@@ -78,15 +78,19 @@
   // ---------- แก้ไขฟอร์ม ----------
   function edit() {
     $('#body').innerHTML = `<div class="bar-row">${draft ? '<h2>ฟอร์มใหม่ (ยังไม่ซิงค์)</h2>' : formSel('esel')}<span class="sp"></span>${draft ? '<button class="btn" data-a="drop">ยกเลิกฟอร์มใหม่</button>' : '<button class="btn" data-a="add">+ เพิ่มฟอร์ม</button>'}</div><div id="ed"></div>`;
-    Editor.mount($('#ed'), draft || data.forms.find(f => f.config.id === formId), !!draft, sync);
+    Editor.mount($('#ed'), draft || data.forms.find(f => f.config.id === formId), !!draft, sync, {
+      canTr: (data.features || []).includes('tr'),
+      translate: async (texts, to, text) => { const r = await api('translate', { texts, to }, text); if (!r) return null; if (!r.success) { await UI.alert('แปลอัตโนมัติไม่สำเร็จ', r.message); return null; } return r.texts; }
+    });
   }
-  async function sync(d) {
+  async function sync(d, dropped) {
     const r = await api('saveForm', { config: d.config, round: d.round, base_ver: d.ver }, 'กำลังซิงค์...');
     if (!r) return;
     if (!r.success) return UI.alert('ยังซิงค์ไม่สำเร็จ', r.message);
     Editor.clean(); draft = null; formId = r.form.config.id;
     const y = scrollY; await start(); scrollTo(0, y);
     UI.toast('ซิงค์เรียบร้อย หน้าประเมินใช้ฟอร์มล่าสุดแล้ว');
+    if (dropped) UI.alert('คำแปลที่ต้องแปลใหม่', `ข้อความไทยเปลี่ยนไป ระบบจึงล้างคำแปลเดิม ${dropped} จุด เปิดแท็บคำแปลอังกฤษและพม่าเพื่อแปลใหม่`);
   }
   async function leave() {   // true = ไปต่อได้
     if (!Editor.isDirty()) return true;

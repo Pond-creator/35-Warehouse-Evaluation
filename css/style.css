@@ -19,6 +19,12 @@ textarea{resize:vertical;min-height:76px}
 .btn.small{padding:3px 10px;font-size:14px;font-weight:400}
 .btn:disabled{opacity:.45;cursor:default}
 
+/* ภาษา */
+.langs{display:flex;justify-content:flex-end;gap:6px;margin:-16px 0 10px}
+.langs button{border:1px solid var(--line);background:#fff;border-radius:4px;padding:4px 14px;cursor:pointer;min-height:36px}
+.langs button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+:lang(my){font-family:'Noto Sans Myanmar','Myanmar Text','Noto Sans Thai','Leelawadee UI',sans-serif;line-height:1.8}
+
 /* หัวกระดาษ */
 .top{display:flex;gap:16px;align-items:flex-end;border-bottom:3px solid var(--ink);padding-bottom:12px;margin-bottom:14px}
 .top>div:first-child{flex:1;min-width:0}
@@ -127,6 +133,7 @@ td.l button{border:0;background:none;padding:0;color:var(--bar);text-decoration:
 @media(max-width:720px){
  .sheet{margin:0;border:0;padding:18px 14px}
  h1{font-size:21px}
+ .langs{margin-top:0}.langs button{flex:1;padding:6px 8px}
  .top{flex-wrap:wrap;align-items:center;position:relative;padding-right:48px}.top>div:first-child{flex-basis:100%}
  .top .gear{position:absolute;right:0;top:0}
  .info{grid-template-columns:1fr}.info>.k{border-right:0;padding:6px 12px}
@@ -147,4 +154,4 @@ td.l button{border:0;background:none;padding:0;color:var(--bar);text-decoration:
  .qb{grid-template-columns:1fr 44px}.qb>span{grid-column:1/-1}
 }
 @media(prefers-reduced-motion:reduce){.spin{animation-duration:4s}}
-@media print{body{background:#fff}.sheet{border:0;margin:0;padding:0;max-width:none}.gear,.tabs,.bar-row,.savebar{display:none!important}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+@media print{.langs{display:none}body{background:#fff}.sheet{border:0;margin:0;padding:0;max-width:none}.gear,.tabs,.bar-row,.savebar{display:none!important}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
