@@ -2,46 +2,52 @@
 const Dashboard = (() => {
   const fx = (v, d = 2) => v === null || v === undefined ? '–' : v.toFixed(d);
   const heat = r => { const v = r === null ? null : Math.round(r * 10) / 10; return v === null ? 0 : v < 2 ? 1 : v < 3 ? 2 : v < 4 ? 3 : v < 4.5 ? 4 : 5; };
-  const jobLabel = j => j.open ? `งานปัจจุบัน — รอบ ${j.round} (${j.count} ใบ)` : `${j.name} — รอบ ${j.round} (${j.count} ใบ)`;
+  const jobLabel = (j, lang) => { const R = I18N.REPORT[lang]; return j.open ? R.jobOpen(j.round, j.count) : R.jobDone(j.name, j.round, j.count); };
+  const tr = (o, k, lang) => I18N.pick(o, k, o[k], lang);
 
-  function qBars(sum, rows) {
+  function qBars(sum, rows, R, qt) {
     return `<div class="qb">${sum.questions.map(q => {
       const v = Calc.mean(Calc.num(rows.map(r => r[q.id])));
-      return `<span>${q.no}. ${esc(q.title)}</span><i title="${esc(q.title)}: ${fx(v)} จาก 5"><u style="width:${(v || 0) * 20}%"></u></i><b>${fx(v)}</b>`;
+      return `<span>${q.no}. ${esc(qt(q))}</span><i title="${esc(qt(q))}: ${fx(v)} ${R.of5}"><u style="width:${(v || 0) * 20}%"></u></i><b>${fx(v)}</b>`;
     }).join('')}</div>`;
   }
 
-  function comments(cfg, rows) {
+  function comments(cfg, rows, R, lang) {
+    const nm = (list, id, old) => { const x = list.find(y => y.id === id); return esc(x ? tr(x, 'name', lang) : old); };
     return cfg.comments.map(c => {
       const list = rows.filter(r => String(r[c.id] ?? '') !== '');
-      return `<h3 style="margin-top:14px">${esc(c.title)}</h3>${list.length ? list.map(r => `<div class="cm"><b>${esc(r.person)}</b> <span class="mute">จาก ${esc(r.role)}${r.dept ? ' · ' + esc(r.dept) : ''}</span>\n${esc(r[c.id])}</div>`).join('') : '<p class="mute">ยังไม่มีความเห็น</p>'}`;
+      return `<h3 style="margin-top:14px">${esc(tr(c, 'title', lang))}</h3>${list.length ? list.map(r => `<div class="cm"><b>${nm(cfg.people, r.person_id, r.person)}</b> <span class="mute">${R.from} ${nm(cfg.roles, r.role_id, r.role)}${r.dept ? ' · ' + nm(cfg.depts, r.dept_id, r.dept) : ''}</span>\n${esc(r[c.id])}</div>`).join('') : `<p class="mute">${R.noCm}</p>`}`;
     }).join('');
   }
 
-  function html(res, person) {
+  function html(res, person, lang) {
+    const R = I18N.REPORT[lang];
     const { config: cfg, rows } = res, sum = Calc.summary(cfg, rows);
-    if (!rows.length) return '<p class="loading">ยังไม่มีใบประเมินในงานนี้</p>';
+    if (!rows.length) return `<p class="loading">${R.empty}</p>`;
+    const byId = {}; cfg.sections.forEach(s => s.questions.forEach(q => { byId[q.id] = q; }));
+    const qt = q => tr(byId[q.id], 'title', lang), pn = p => tr(cfg.people.find(x => x.id === p.id), 'name', lang);
     const seen = sum.people.filter(p => p.n), tot = seen.map(p => p.total).filter(v => v !== null);
     const low = sum.questions.map(q => ({ q, v: Calc.mean(Calc.num(rows.map(r => r[q.id]))) })).filter(x => x.v !== null).sort((a, b) => a.v - b.v)[0];
     const pick = sum.people.find(p => p.id === person), view = pick ? rows.filter(r => r.person_id === pick.id) : rows;
     return `
       <div class="kpi">
-        <div>ใบประเมินทั้งหมด<strong>${rows.length}</strong></div>
-        <div>พนักงานที่ถูกประเมินแล้ว<strong>${seen.length} / ${sum.people.length}</strong></div>
-        <div>คะแนนรวมเฉลี่ยทั้งทีม<strong>${fx(Calc.mean(tot))}</strong></div>
-        <div>หัวข้อที่คะแนนต่ำสุด<strong class="txt">${low ? `${low.q.no}. ${esc(low.q.title)} (${fx(low.v)}/5)` : '–'}</strong></div>
+        <div>${R.total}<strong>${rows.length}</strong></div>
+        <div>${R.seen}<strong>${seen.length} / ${sum.people.length}</strong></div>
+        <div>${R.team}<strong>${fx(Calc.mean(tot))}</strong></div>
+        <div>${R.low}<strong class="txt">${low ? `${low.q.no}. ${esc(qt(low.q))} (${fx(low.v)}/5)` : '–'}</strong></div>
       </div>
-      <section><h2>สรุปคะแนนรายคน</h2><p class="mute">คะแนนเต็ม 100 ถ่วงน้ำหนักเฉพาะบทบาทที่มีคนประเมินแล้ว · ในวงเล็บคือจำนวนใบ · กดชื่อเพื่อดูรายคน</p>
-        <div class="scroll"><table><thead><tr><th class="l">ชื่อ</th>${sum.roles.map(r => `<th>${esc(r.name)}<br>${r.weight}%</th>`).join('')}<th>คะแนนรวม</th><th>เกรด</th></tr></thead><tbody>
-        ${sum.people.map(p => `<tr><td class="l"><button type="button" data-person="${p.id}">${esc(p.name)}</button></td>${p.byRole.map(x => `<td>${fx(x.avg)}${x.n ? ` <small>(${x.n})</small>` : ''}</td>`).join('')}<td><div class="meter">${fx(p.total)}<i><u style="width:${p.total || 0}%"></u></i></div></td><td>${esc(p.grade) || '–'}</td></tr>`).join('')}</tbody></table></div></section>
-      <section><h2>คะแนนเฉลี่ยรายข้อของแต่ละคน</h2><p class="mute">เต็ม 5 ไม่นับ N/A · ชี้ที่ช่องเพื่อดูชื่อหัวข้อ</p>
-        <div class="scroll"><table class="heat"><thead><tr><th class="l">ชื่อ</th>${sum.questions.map(q => `<th title="${esc(q.title)}">${q.no}</th>`).join('')}</tr></thead><tbody>
-        ${seen.map(p => `<tr><td class="l">${esc(p.name)}</td>${p.q.map((v, i) => `<td class="h${heat(v)}" title="${esc(p.name)} · ${sum.questions[i].no}. ${esc(sum.questions[i].title)}">${fx(v, 1)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-        <div class="key heat"><span class="h1">ต่ำกว่า 2</span><span class="h2">2–2.9</span><span class="h3">3–3.9</span><span class="h4">4–4.4</span><span class="h5">4.5–5</span></div></section>
-      <section id="detail"><div class="bar-row"><h2 style="flex:1">${pick ? 'รายละเอียด: ' + esc(pick.name) : 'คะแนนรายข้อทั้งทีม'}</h2><label>ดูเฉพาะคน<select id="person"><option value="">ทั้งทีม</option>${sum.people.map(p => `<option value="${p.id}" ${pick === p ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label></div>
-        ${view.length ? qBars(sum, view) + comments(cfg, view) : '<p class="mute">ยังไม่มีใบประเมินของคนนี้</p>'}</section>`;
+      <section><h2>${R.byPerson}</h2><p class="mute">${R.byPersonT}</p>
+        <div class="scroll"><table><thead><tr><th class="l">${R.name}</th>${sum.roles.map(r => `<th>${esc(tr(r, 'name', lang))}<br>${r.weight}%</th>`).join('')}<th>${R.sum}</th><th>${R.grade}</th></tr></thead><tbody>
+        ${sum.people.map(p => `<tr><td class="l"><button type="button" data-person="${p.id}">${esc(pn(p))}</button></td>${p.byRole.map(x => `<td>${fx(x.avg)}${x.n ? ` <small>(${x.n})</small>` : ''}</td>`).join('')}<td><div class="meter">${fx(p.total)}<i><u style="width:${p.total || 0}%"></u></i></div></td><td>${esc(I18N.pick({}, '', p.grade, lang)) || '–'}</td></tr>`).join('')}</tbody></table></div></section>
+      <section><h2>${R.byItem}</h2><p class="mute">${R.byItemT}</p>
+        <div class="scroll"><table class="heat"><thead><tr><th class="l">${R.name}</th>${sum.questions.map(q => `<th title="${esc(qt(q))}">${q.no}</th>`).join('')}</tr></thead><tbody>
+        ${seen.map(p => `<tr><td class="l">${esc(pn(p))}</td>${p.q.map((v, i) => `<td class="h${heat(v)}" title="${esc(pn(p))} · ${sum.questions[i].no}. ${esc(qt(sum.questions[i]))}">${fx(v, 1)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+        <div class="key heat"><span class="h1">${R.below}</span><span class="h2">2–2.9</span><span class="h3">3–3.9</span><span class="h4">4–4.4</span><span class="h5">4.5–5</span></div></section>
+      <section id="detail"><div class="bar-row"><h2 style="flex:1">${pick ? R.detail(esc(pn(pick))) : R.teamItems}</h2><label>${R.only}<select id="person"><option value="">${R.all}</option>${sum.people.map(p => `<option value="${p.id}" ${pick === p ? 'selected' : ''}>${esc(pn(p))}</option>`).join('')}</select></label></div>
+        ${view.length ? qBars(sum, view, R, qt) + comments(cfg, view, R, lang) : `<p class="mute">${R.noneFor}</p>`}</section>`;
   }
 
+  // Excel เป็นภาษาไทยเสมอ ไม่ขึ้นกับภาษาที่เลือกบนจอ
   function sheets(res) {
     const { config: cfg, rows, job } = res, sum = Calc.summary(cfg, rows);
     const H = a => a.map(v => ({ v, s: 1 })), N = v => v === null ? '' : { v: Math.round(v * 100) / 100, s: 3 };

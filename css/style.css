@@ -153,5 +153,7 @@ td.l button{border:0;background:none;padding:0;color:var(--bar);text-decoration:
  .it{flex-wrap:wrap}.it .in{flex-basis:calc(100% - 40px)}
  .qb{grid-template-columns:1fr 44px}.qb>span{grid-column:1/-1}
 }
+/* จอสัมผัสทุกขนาด (มือถือแนวนอน/แท็บเล็ต): ปุ่มสูงพอให้นิ้วกด · ช่องพิมพ์ 16px กัน iPhone ซูมเอง */
+@media(pointer:coarse){.langs button,.btn{min-height:44px}.opts span{padding-top:10px;padding-bottom:10px}input,select,textarea,.it textarea{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.spin{animation-duration:4s}}
 @media print{.langs{display:none}body{background:#fff}.sheet{border:0;margin:0;padding:0;max-width:none}.gear,.tabs,.bar-row,.savebar{display:none!important}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}

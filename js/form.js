@@ -8,7 +8,7 @@
   const tr = (o, k, th = o[k]) => I18N.pick(o, k, th, lang);
   const lg = i => tr(f, 'lg' + i, f.legend[i]);
   const errText = r => T[r.code] || r.message;
-  const langBar = () => `<div class="langs" role="group" aria-label="ภาษา / Language / ဘာသာစကား">${I18N.LANGS.map(([k, n]) => `<button type="button" lang="${k}" data-lang="${k}" aria-pressed="${k === lang}">${n}</button>`).join('')}</div>`;
+  const langBar = () => I18N.bar(lang);
   const GEAR = () => `<a class="gear" href="admin.html" title="${T.settings}" aria-label="${T.settings}"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6a.5.5 0 0 0 .1-.7l-2-3.4a.5.5 0 0 0-.6-.2l-2.5 1a7.4 7.4 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 0-.5.4L9 5.1a7.7 7.7 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.4c-.1.2 0 .5.1.7L4.500 11a7.500 7.500 0 0 0 0 2l-2.100 1.600a.5.5 0 0 0-.1.700l2 3.400c.1.200.4.300.6.200l2.500-1c.5.400 1.100.700 1.700 1l.4 2.600c0 .300.200.500.500.500h4c.300 0 .500-.200.500-.400l.4-2.700a7.700 7.700 0 0 0 1.700-1l2.500 1c.200.100.500 0 .6-.200l2-3.400a.5.5 0 0 0-.1-.700zM12 15.500a3.500 3.500 0 1 1 0-7 3.500 3.500 0 0 1 0 7z"/></svg></a>`;
   let forms = [], f = null, st = null;
 

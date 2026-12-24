@@ -2,6 +2,7 @@
 (() => {
   const app = $('#app'), TK = 'ev35_token';
   let token = sessionStorage.getItem(TK) || '', data = null, tab = 'dash', formId = '', jobId = '', res = null, person = '', draft = null;
+  let lang = I18N.REPORT[Store.get('report_lang')] ? Store.get('report_lang') : 'th';   // ภาษาหน้ารายงาน (หน้าแก้ฟอร์ม/เปลี่ยนรหัสเป็นไทย)
 
   async function api(action, body, text) {
     const r = await UI.run(text, Api(action, { ...body, token }));
@@ -33,10 +34,12 @@
     shell(); show();
   }
   function shell() {
-    app.innerHTML = `<header class="top"><div><h1>หลังบ้านใบประเมิน</h1></div><a class="btn" href="./">← หน้าประเมิน</a></header>
-      <nav class="tabs"><button data-tab="dash">Dashboard</button><button data-tab="edit">แก้ไขฟอร์ม</button><button data-tab="pw">เปลี่ยนรหัส</button><button data-a="logout">ออก</button></nav><div id="body"></div>`;
+    const R = I18N.REPORT[tab === 'dash' ? lang : 'th'];
+    document.documentElement.lang = tab === 'dash' ? lang : 'th';
+    app.innerHTML = `${tab === 'dash' ? I18N.bar(lang) : ''}<header class="top"><div><h1>${R.head}</h1></div><a class="btn" href="./">${R.back}</a></header>
+      <nav class="tabs"><button data-tab="dash">${R.dash}</button><button data-tab="edit">${R.edit}</button><button data-tab="pw">${R.pw}</button><button data-a="logout">${R.out}</button></nav><div id="body"></div>`;
   }
-  const formSel = id => `<label>ฟอร์ม<select id="${id}">${data.forms.map(f => `<option value="${f.config.id}" ${f.config.id === formId ? 'selected' : ''}>${esc(f.config.title)}${f.config.active ? '' : ' (ปิดรับ)'}</option>`).join('')}</select></label>`;
+  const formSel = (id, l = 'th') => `<label>${I18N.REPORT[l].form}<select id="${id}">${data.forms.map(f => `<option value="${f.config.id}" ${f.config.id === formId ? 'selected' : ''}>${esc(I18N.pick(f.config, 'title', f.config.title, l))}${f.config.active ? '' : ` (${I18N.REPORT[l].closedForm})`}</option>`).join('')}</select></label>`;
 
   function show() {
     $$('[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
@@ -44,20 +47,21 @@
   }
 
   // ---------- Dashboard ----------
-  async function dash() {
+  async function dash(keep) {   // keep = แค่เปลี่ยนภาษา ใช้ผลที่โหลดไว้แล้ว
+    const R = I18N.REPORT[lang];
     const jobs = data.jobs.filter(j => j.form_id === formId).reverse();
     if (!jobs.some(j => j.job_id === jobId)) jobId = jobs.find(j => j.open).job_id;
     const job = jobs.find(j => j.job_id === jobId);
-    $('#body').innerHTML = `<div class="bar-row">${formSel('fsel')}<label>งานประเมิน<select id="jsel">${jobs.map(j => `<option value="${j.job_id}" ${j === job ? 'selected' : ''}>${esc(Dashboard.jobLabel(j))}</option>`).join('')}</select></label><span class="sp"></span>
-      <button class="btn" data-a="refresh">รีเฟรช</button><button class="btn" data-a="excel" disabled>โหลด Excel</button>${job.open ? '<button class="btn main" data-a="close" disabled>บันทึกงานประเมินนี้</button>' : ''}</div>
-      ${job.open ? '' : `<p class="mute" style="margin-bottom:14px">งานนี้บันทึกแล้วเมื่อ ${esc(job.closed_at)}</p>`}<div id="res"></div>`;
-    const want = jobId, r = await api('results', { job_id: jobId }, 'กำลังโหลดผลประเมิน...');
+    $('#body').innerHTML = `<div class="bar-row">${formSel('fsel', lang)}<label>${R.job}<select id="jsel">${jobs.map(j => `<option value="${j.job_id}" ${j === job ? 'selected' : ''}>${esc(Dashboard.jobLabel(j, lang))}</option>`).join('')}</select></label><span class="sp"></span>
+      <button class="btn" data-a="refresh">${R.refresh}</button><button class="btn" data-a="excel" disabled>${R.excel}</button>${job.open ? `<button class="btn main" data-a="close" disabled>${R.close}</button>` : ''}</div>
+      ${job.open ? '' : `<p class="mute" style="margin-bottom:14px">${R.closedAt(esc(job.closed_at))}</p>`}<div id="res"></div>`;
+    const want = jobId, r = keep && res && res.job.job_id === jobId ? res : await api('results', { job_id: jobId }, R.loading);
     if (!r || want !== jobId || tab !== 'dash') return;
     if (!r.success) { $('#res').innerHTML = `<p class="loading">${esc(r.message)}</p>`; return; }
     res = r; draw();
     $$('[data-a=excel],[data-a=close]').forEach(b => { b.disabled = !res.rows.length; });
   }
-  const draw = () => { $('#res').innerHTML = Dashboard.html(res, person); };
+  const draw = () => { $('#res').innerHTML = Dashboard.html(res, person, lang); };
 
   async function closeJob() {
     let count = 0, wantXls = true;
@@ -115,7 +119,8 @@
   app.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return;
     const s = b.dataset;
-    if (s.tab) { if (s.tab !== tab && await leave()) { tab = s.tab; show(); } }
+    if (s.tab) { if (s.tab !== tab && await leave()) { tab = s.tab; shell(); show(); } }
+    else if (s.lang && tab === 'dash') { const y = scrollY; lang = s.lang; Store.set('report_lang', lang); shell(); $$('[data-tab]').forEach(x => x.setAttribute('aria-pressed', x.dataset.tab === tab)); await dash(true); scrollTo(0, y); }
     else if (s.person) { person = s.person; draw(); $('#detail').scrollIntoView({ behavior: 'smooth' }); }
     else if (s.a === 'refresh' || s.a === 'reload') start();
     else if (s.a === 'excel') Dashboard.excel(res);

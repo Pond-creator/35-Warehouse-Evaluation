@@ -46,8 +46,31 @@ const I18N = (() => {
     }
   };
 
+  // ---------- หน้ารายงาน (Dashboard) · ไฟล์ Excel เป็นภาษาไทยเสมอ ไม่ใช้ตารางนี้ ----------
+  const REPORT = {
+    th: {
+      head: 'หลังบ้านใบประเมิน', back: '← หน้าประเมิน', dash: 'Dashboard', edit: 'แก้ไขฟอร์ม', pw: 'เปลี่ยนรหัส', out: 'ออก', form: 'ฟอร์ม', closedForm: 'ปิดรับ', job: 'งานประเมิน', refresh: 'รีเฟรช', excel: 'โหลด Excel', close: 'บันทึกงานประเมินนี้',
+      jobOpen: (r, n) => `งานปัจจุบัน — รอบ ${r} (${n} ใบ)`, jobDone: (t, r, n) => `${t} — รอบ ${r} (${n} ใบ)`, closedAt: d => `งานนี้บันทึกแล้วเมื่อ ${d}`, loading: 'กำลังโหลดผลประเมิน...', empty: 'ยังไม่มีใบประเมินในงานนี้',
+      total: 'ใบประเมินทั้งหมด', seen: 'พนักงานที่ถูกประเมินแล้ว', team: 'คะแนนรวมเฉลี่ยทั้งทีม', low: 'หัวข้อที่คะแนนต่ำสุด', byPerson: 'สรุปคะแนนรายคน', byPersonT: 'คะแนนเต็ม 100 ถ่วงน้ำหนักเฉพาะบทบาทที่มีคนประเมินแล้ว · ในวงเล็บคือจำนวนใบ · กดชื่อเพื่อดูรายคน',
+      name: 'ชื่อ', sum: 'คะแนนรวม', grade: 'เกรด', byItem: 'คะแนนเฉลี่ยรายข้อของแต่ละคน', byItemT: 'เต็ม 5 ไม่นับ N/A · เลขหัวตารางคือเลขข้อ ดูชื่อหัวข้อได้ในส่วนถัดไป', below: 'ต่ำกว่า 2', detail: p => 'รายละเอียด: ' + p, teamItems: 'คะแนนรายข้อทั้งทีม', only: 'ดูเฉพาะคน', all: 'ทั้งทีม', noneFor: 'ยังไม่มีใบประเมินของคนนี้', noCm: 'ยังไม่มีความเห็น', from: 'จาก', of5: 'จาก 5'
+    },
+    en: {
+      head: 'Evaluation admin', back: '← Evaluation form', dash: 'Dashboard', edit: 'Edit form', pw: 'Change password', out: 'Log out', form: 'Form', closedForm: 'closed', job: 'Evaluation', refresh: 'Refresh', excel: 'Download Excel (Thai)', close: 'Save this evaluation',
+      jobOpen: (r, n) => `Current — round ${r} (${n} forms)`, jobDone: (t, r, n) => `${t} — round ${r} (${n} forms)`, closedAt: d => `Saved on ${d}`, loading: 'Loading results...', empty: 'No forms have been submitted yet.',
+      total: 'Forms submitted', seen: 'Staff evaluated', team: 'Team average score', low: 'Lowest-scoring topic', byPerson: 'Score by person', byPersonT: 'Out of 100, weighted over the roles that have submitted · Number of forms in brackets · Select a name for details',
+      name: 'Name', sum: 'Total score', grade: 'Grade', byItem: 'Average per item for each person', byItemT: 'Out of 5, excluding N/A · Column numbers are item numbers; topic names are in the next section', below: 'Below 2', detail: p => 'Details: ' + p, teamItems: 'Score per item, whole team', only: 'Show one person', all: 'Whole team', noneFor: 'No forms for this person yet.', noCm: 'No comments yet', from: 'from', of5: 'out of 5'
+    },
+    my: {
+      head: 'အကဲဖြတ်မှု စီမံခန့်ခွဲရန်', back: '← အကဲဖြတ်လွှာ', dash: 'အစီရင်ခံစာ', edit: 'ပုံစံ ပြင်ရန်', pw: 'စကားဝှက် ပြောင်းရန်', out: 'ထွက်ရန်', form: 'ပုံစံ', closedForm: 'ပိတ်ထားသည်', job: 'အကဲဖြတ်မှု', refresh: 'ပြန်ဖွင့်ရန်', excel: 'Excel ဒေါင်းလုဒ် (ထိုင်းဘာသာ)', close: 'ဤအကဲဖြတ်မှုကို သိမ်းရန်',
+      jobOpen: (r, n) => `လက်ရှိ — အကြိမ် ${r} (${n} စောင်)`, jobDone: (t, r, n) => `${t} — အကြိမ် ${r} (${n} စောင်)`, closedAt: d => `သိမ်းခဲ့သည့်အချိန် ${d}`, loading: 'ရလဒ်များ ဖွင့်နေသည်...', empty: 'အကဲဖြတ်လွှာ မရှိသေးပါ။',
+      total: 'အကဲဖြတ်လွှာ စုစုပေါင်း', seen: 'အကဲဖြတ်ပြီးသော ဝန်ထမ်း', team: 'အဖွဲ့ ပျမ်းမျှအမှတ်', low: 'အမှတ်အနည်းဆုံး အချက်', byPerson: 'တစ်ဦးချင်း အမှတ်', byPersonT: '100 မှတ်ပြည့် · အကဲဖြတ်ပြီးသော တာဝန်များကိုသာ အချိုးချ တွက်ထားသည် · ကွင်းထဲတွင် အကဲဖြတ်လွှာ အရေအတွက် · အသေးစိတ်ကြည့်ရန် အမည်ကို နှိပ်ပါ',
+      name: 'အမည်', sum: 'စုစုပေါင်းအမှတ်', grade: 'အဆင့်', byItem: 'တစ်ဦးချင်း အချက်အလိုက် ပျမ်းမျှအမှတ်', byItemT: '5 မှတ်ပြည့်၊ N/A မပါ · ဇယားခေါင်းစီးနံပါတ်သည် အချက်နံပါတ်ဖြစ်ပြီး အမည်များကို နောက်အပိုင်းတွင် ကြည့်နိုင်သည်', below: '2 အောက်', detail: p => 'အသေးစိတ်: ' + p, teamItems: 'အဖွဲ့တစ်ခုလုံး၏ အချက်အလိုက် အမှတ်', only: 'တစ်ဦးတည်း ကြည့်ရန်', all: 'အဖွဲ့တစ်ခုလုံး', noneFor: 'ဤဝန်ထမ်းအတွက် အကဲဖြတ်လွှာ မရှိသေးပါ။', noCm: 'မှတ်ချက် မရှိသေးပါ', from: 'မှ', of5: '/ 5'
+    }
+  };
+
   // ---------- คำแปลตั้งต้นของหัวข้อในฟอร์ม: ข้อความไทย → [อังกฤษ, พม่า] ----------
   const DICT = {
+    'ดีเยี่ยม (A)': ['Excellent (A)', 'ထူးချွန် (A)'], 'ดี (B)': ['Good (B)', 'ကောင်း (B)'], 'ปานกลาง (C)': ['Average (C)', 'အလယ်အလတ် (C)'], 'ต้องปรับปรุง (D)': ['Needs improvement (D)', 'တိုးတက်ရန်လို (D)'],
     'แบบประเมินพนักงานสต๊อก 360 องศา': ['360° Stock Staff Evaluation', 'စတော့ဝန်ထမ်း 360° အကဲဖြတ်လွှာ'],
     'ฉบับ 10 ข้อ เน้นความละเอียดการทำงาน': ['10 items, focused on accuracy at work', 'အချက် 10 ချက် - အလုပ်၏ သေချာတိကျမှုကို အလေးပေးသည်'],
     'เลือกคะแนนที่ต้องการให้ในแต่ละข้อ หากไม่เคยเห็นพฤติกรรมจริงให้เลือก N/A และหากไม่ได้ดิวงานกับพนักงานท่านนั้นเลยสามารถข้ามการประเมินได้': ['Choose a rating for each item. If you have never seen the behaviour yourself, choose N/A. If you have never worked with this person, you can skip the evaluation.', 'အချက်တစ်ခုစီအတွက် ပေးလိုသောအမှတ်ကို ရွေးပါ။ တကယ့်အပြုအမူကို မမြင်ဖူးပါက N/A ကို ရွေးပါ။ ထိုဝန်ထမ်းနှင့် လုံးဝ အလုပ်မလုပ်ဖူးပါက အကဲဖြတ်ခြင်းကို ကျော်နိုင်ပါသည်။'],
@@ -129,5 +152,6 @@ const I18N = (() => {
     }));
     return n;
   }
-  return { LANGS, UI_TEXT, preset, custom, pick, fields, set, dropStale };
+  const bar = lang => `<div class="langs" role="group" aria-label="ภาษา / Language / ဘာသာစကား">${LANGS.map(([k, n]) => `<button type="button" lang="${k}" data-lang="${k}" aria-pressed="${k === lang}">${n}</button>`).join('')}</div>`;
+  return { LANGS, UI_TEXT, REPORT, bar, preset, custom, pick, fields, set, dropStale };
 })();
