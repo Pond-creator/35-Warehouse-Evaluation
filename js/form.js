@@ -13,7 +13,10 @@
 
   function open(id) {
     f = forms.find(x => x.id === id) || forms[0];
-    st = Object.assign(blank(), Store.get('draft_' + f.id) || {});
+    const old = Store.get('draft_' + f.id) || {};
+    // ขึ้นรอบใหม่ = เริ่มว่างทั้งหมด · ยกเว้นกรอกคะแนนหรือความเห็นค้างอยู่ (เก็บไว้ให้ ไม่ให้งานหาย)
+    const filled = Object.keys(old.answers || {}).length || Object.values(old.comments || {}).some(Boolean);
+    st = Object.assign(blank(), old.job_id === f.job_id || filled ? old : {}, { job_id: f.job_id });
     // ตัดค่าที่ไม่มีในฟอร์มแล้วออกจากงานที่กรอกค้าง
     const keep = (k, list) => { if (!list.some(x => x.id === st[k])) st[k] = ''; };
     keep('person_id', f.people); keep('role_id', f.roles); keep('dept_id', f.depts);
@@ -83,7 +86,7 @@
 
   // เริ่มใบใหม่: จำบทบาท แผนก และชื่อผู้ประเมินไว้ให้
   function next(top = true) {
-    st = Object.assign(blank(), { role_id: st.role_id, dept_id: st.dept_id, evaluator: st.evaluator, person_id: top ? '' : st.person_id });
+    st = Object.assign(blank(), { job_id: f.job_id, role_id: st.role_id, dept_id: st.dept_id, evaluator: st.evaluator, person_id: top ? '' : st.person_id });
     save(); render(); if (top) scrollTo(0, 0);
   }
 
