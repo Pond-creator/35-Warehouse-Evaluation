@@ -20,15 +20,31 @@ const Dashboard = (() => {
     }).join('');
   }
 
-  function html(res, person, lang) {
+  // ข้อความผลรวมเปอร์เซ็นต์ตอนกำลังแก้
+  function weightNote(edit, R) {
+    const vals = Object.values(edit).map(v => Math.max(0, Number(v) || 0)), r2 = v => Math.round(v * 100) / 100;
+    const s = r2(vals.reduce((a, v) => a + v, 0)), ok = s === 100;
+    return { ok, text: `${R.wSum(s)} · ${ok ? R.wOk : s > 100 ? R.wOver(r2(s - 100)) : R.wLeft(r2(100 - s))}` };
+  }
+
+  // edit = { รหัสบทบาท: เปอร์เซ็นต์ } ตอนกำลังแก้ · แก้ได้เฉพาะงานที่ยังเปิดรับ
+  function html(res, person, lang, edit) {
     const R = I18N.REPORT[lang];
     const { config: cfg, rows } = res, sum = Calc.summary(cfg, rows);
-    if (!rows.length) return `<p class="loading">${R.empty}</p>`;
     const byId = {}; cfg.sections.forEach(s => s.questions.forEach(q => { byId[q.id] = q; }));
     const qt = q => tr(byId[q.id], 'title', lang), pn = p => tr(cfg.people.find(x => x.id === p.id), 'name', lang);
     const seen = sum.people.filter(p => p.n), tot = seen.map(p => p.total).filter(v => v !== null);
     const low = sum.questions.map(q => ({ q, v: Calc.mean(Calc.num(rows.map(r => r[q.id]))) })).filter(x => x.v !== null).sort((a, b) => a.v - b.v)[0];
     const pick = sum.people.find(p => p.id === person), view = pick ? rows.filter(r => r.person_id === pick.id) : rows;
+    const note = edit && weightNote(edit, R);
+    const weight = r => !res.job.open || !r.active ? `${r.weight}%`
+      : edit ? `<span class="we"><input type="number" min="0" max="100" step="any" inputmode="decimal" data-w="${r.id}" value="${esc(edit[r.id])}" aria-label="${esc(tr(r, 'name', lang))} %">%</span>`
+      : `<button type="button" class="wb" data-weight="${r.id}" title="${R.wEdit}">${r.weight}% ✎</button>`;
+    const byPerson = `<section><h2>${R.byPerson}</h2><p class="mute">${R.byPersonT}${res.job.open ? ' · ' + R.wHint : ''}</p>
+        ${edit ? `<div class="bar-row wbar"><b id="wnote" class="${note.ok ? 'ok' : ''}" role="status">${note.text}</b><span class="sp"></span><button type="button" class="btn" data-a="wcancel">${R.wCancel}</button><button type="button" class="btn main" data-a="wsave" ${note.ok ? '' : 'disabled'}>${R.wSave}</button></div>` : ''}
+        <div class="scroll"><table><thead><tr><th class="l">${R.name}</th>${sum.roles.map(r => `<th>${esc(tr(r, 'name', lang))}<br>${weight(r)}</th>`).join('')}<th>${R.sum}</th><th>${R.grade}</th></tr></thead><tbody>
+        ${sum.people.map(p => `<tr><td class="l">${rows.length ? `<button type="button" data-person="${p.id}">${esc(pn(p))}</button>` : esc(pn(p))}</td>${p.byRole.map(x => `<td>${fx(x.avg)}${x.n ? ` <small>(${x.n})</small>` : ''}</td>`).join('')}<td><div class="meter">${fx(p.total)}<i><u style="width:${p.total || 0}%"></u></i></div></td><td>${esc(I18N.pick({}, '', p.grade, lang)) || '–'}</td></tr>`).join('')}</tbody></table></div></section>`;
+    if (!rows.length) return `<p class="loading">${R.empty}</p>${byPerson}`;   // ยังไม่มีใบก็ตั้งเปอร์เซ็นต์ได้
     return `
       <div class="kpi">
         <div>${R.total}<strong>${rows.length}</strong></div>
@@ -36,9 +52,7 @@ const Dashboard = (() => {
         <div>${R.team}<strong>${fx(Calc.mean(tot))}</strong></div>
         <div>${R.low}<strong class="txt">${low ? `${low.q.no}. ${esc(qt(low.q))} (${fx(low.v)}/5)` : '–'}</strong></div>
       </div>
-      <section><h2>${R.byPerson}</h2><p class="mute">${R.byPersonT}</p>
-        <div class="scroll"><table><thead><tr><th class="l">${R.name}</th>${sum.roles.map(r => `<th>${esc(tr(r, 'name', lang))}<br>${r.weight}%</th>`).join('')}<th>${R.sum}</th><th>${R.grade}</th></tr></thead><tbody>
-        ${sum.people.map(p => `<tr><td class="l"><button type="button" data-person="${p.id}">${esc(pn(p))}</button></td>${p.byRole.map(x => `<td>${fx(x.avg)}${x.n ? ` <small>(${x.n})</small>` : ''}</td>`).join('')}<td><div class="meter">${fx(p.total)}<i><u style="width:${p.total || 0}%"></u></i></div></td><td>${esc(I18N.pick({}, '', p.grade, lang)) || '–'}</td></tr>`).join('')}</tbody></table></div></section>
+      ${byPerson}
       <section><h2>${R.byItem}</h2><p class="mute">${R.byItemT}</p>
         <div class="scroll"><table class="heat"><thead><tr><th class="l">${R.name}</th>${sum.questions.map(q => `<th title="${esc(qt(q))}">${q.no}</th>`).join('')}</tr></thead><tbody>
         ${seen.map(p => `<tr><td class="l">${esc(pn(p))}</td>${p.q.map((v, i) => `<td class="h${heat(v)}" title="${esc(pn(p))} · ${sum.questions[i].no}. ${esc(qt(sum.questions[i]))}">${fx(v, 1)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
@@ -65,5 +79,5 @@ const Dashboard = (() => {
     ];
   }
   const excel = res => Xlsx.download(`${res.job.name || res.config.title} ${res.job.round}`, sheets(res));
-  return { html, sheets, excel, jobLabel };
+  return { html, sheets, excel, jobLabel, weightNote };
 })();

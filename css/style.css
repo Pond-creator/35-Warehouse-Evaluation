@@ -100,6 +100,10 @@ section{margin-bottom:32px}section>h2{margin-bottom:4px}section>.mute{margin-bot
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th{background:var(--ink);color:#fff;text-align:center;padding:8px;font-weight:600}
+th .wb{border:0;border-bottom:1px dashed #94a3b8;background:none;color:#fff;font:inherit;cursor:pointer;padding:2px 6px;white-space:nowrap}
+th .wb:hover{background:#334155}
+th .we{display:inline-flex;gap:4px;align-items:center}th .we input{width:76px;text-align:center;padding:5px;color:var(--ink);background:#fff}
+.wbar{align-items:center;border:1px solid var(--line);background:var(--soft);padding:10px 12px}.wbar b{color:#b91c1c}.wbar b.ok{color:var(--ok)}
 td{border:1px solid var(--line);padding:7px 9px;text-align:center;font-variant-numeric:tabular-nums}
 th.l,td.l{text-align:left}
 td small{color:var(--mute)}
@@ -154,6 +158,6 @@ td.l button{border:0;background:none;padding:0;color:var(--bar);text-decoration:
  .qb{grid-template-columns:1fr 44px}.qb>span{grid-column:1/-1}
 }
 /* จอสัมผัสทุกขนาด (มือถือแนวนอน/แท็บเล็ต): ปุ่มสูงพอให้นิ้วกด · ช่องพิมพ์ 16px กัน iPhone ซูมเอง */
-@media(pointer:coarse){.langs button,.btn{min-height:44px}.opts span{padding-top:10px;padding-bottom:10px}input,select,textarea,.it textarea{font-size:16px}}
+@media(pointer:coarse){.langs button,.btn,th .wb,th .we input{min-height:44px}.opts span{padding-top:10px;padding-bottom:10px}input,select,textarea,.it textarea{font-size:16px}}
 @media(prefers-reduced-motion:reduce){.spin{animation-duration:4s}}
 @media print{.langs{display:none}body{background:#fff}.sheet{border:0;margin:0;padding:0;max-width:none}.gear,.tabs,.bar-row,.savebar{display:none!important}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}

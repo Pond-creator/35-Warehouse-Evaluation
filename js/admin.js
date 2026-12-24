@@ -1,7 +1,7 @@
 // หลังบ้าน: ใส่รหัส → Dashboard / แก้ไขฟอร์ม / เปลี่ยนรหัส
 (() => {
   const app = $('#app'), TK = 'ev35_token';
-  let token = sessionStorage.getItem(TK) || '', data = null, tab = 'dash', formId = '', jobId = '', res = null, person = '', draft = null;
+  let token = sessionStorage.getItem(TK) || '', data = null, tab = 'dash', formId = '', jobId = '', res = null, person = '', draft = null, wt = null, wtTouched = false;   // wt = เปอร์เซ็นต์ที่กำลังแก้
   let lang = I18N.REPORT[Store.get('report_lang')] ? Store.get('report_lang') : 'th';   // ภาษาหน้ารายงาน (หน้าแก้ฟอร์ม/เปลี่ยนรหัสเป็นไทย)
 
   async function api(action, body, text) {
@@ -54,14 +54,37 @@
     const job = jobs.find(j => j.job_id === jobId);
     $('#body').innerHTML = `<div class="bar-row">${formSel('fsel', lang)}<label>${R.job}<select id="jsel">${jobs.map(j => `<option value="${j.job_id}" ${j === job ? 'selected' : ''}>${esc(Dashboard.jobLabel(j, lang))}</option>`).join('')}</select></label><span class="sp"></span>
       <button class="btn" data-a="refresh">${R.refresh}</button><button class="btn" data-a="excel" disabled>${R.excel}</button>${job.open ? `<button class="btn main" data-a="close" disabled>${R.close}</button>` : ''}</div>
-      ${job.open ? '' : `<p class="mute" style="margin-bottom:14px">${R.closedAt(esc(job.closed_at))}</p>`}<div id="res"></div>`;
+      ${job.open ? '' : `<p class="mute" style="margin-bottom:14px">${R.closedAt(esc(job.closed_at))} · ${R.wLock}</p>`}<div id="res"></div>`;
+    if (!keep) wt = null;
     const want = jobId, r = keep && res && res.job.job_id === jobId ? res : await api('results', { job_id: jobId }, R.loading);
     if (!r || want !== jobId || tab !== 'dash') return;
     if (!r.success) { $('#res').innerHTML = `<p class="loading">${esc(r.message)}</p>`; return; }
     res = r; draw();
     $$('[data-a=excel],[data-a=close]').forEach(b => { b.disabled = !res.rows.length; });
   }
-  const draw = () => { $('#res').innerHTML = Dashboard.html(res, person, lang); };
+  const draw = () => { $('#res').innerHTML = Dashboard.html(res, person, lang, wt); };
+
+  // ---------- แก้เปอร์เซ็นต์บทบาทที่หัวตาราง ----------
+  function editWeights(id) {
+    wt = {}; wtTouched = false;
+    res.config.roles.filter(r => r.active).forEach(r => { wt[r.id] = r.weight; });
+    draw(); const i = $(`[data-w="${id}"]`); i.focus(); i.select();
+  }
+  function typeWeight(t) {   // แก้ช่องแรก = ช่องอื่นเป็น 0 รอให้กรอกจนครบ 100%
+    wt[t.dataset.w] = t.value;
+    if (!wtTouched) { wtTouched = true; $$('[data-w]').forEach(i => { if (i !== t) { i.value = 0; wt[i.dataset.w] = 0; } }); }
+    const n = Dashboard.weightNote(wt, I18N.REPORT[lang]);
+    $('#wnote').textContent = n.text; $('#wnote').className = n.ok ? 'ok' : ''; $('[data-a=wsave]').disabled = !n.ok;
+  }
+  async function saveWeights() {
+    const f = data.forms.find(x => x.config.id === formId), config = JSON.parse(JSON.stringify(f.config));
+    config.roles.forEach(r => { if (r.id in wt) r.weight = Math.max(0, Number(wt[r.id]) || 0); });
+    const r = await api('saveForm', { config, round: f.round, base_ver: f.ver }, 'กำลังบันทึกเปอร์เซ็นต์...');
+    if (!r) return;
+    if (!r.success) return UI.alert('ยังบันทึกไม่สำเร็จ', r.message);
+    const y = scrollY; await start(); scrollTo(0, y);
+    UI.toast('บันทึกเปอร์เซ็นต์แล้ว คะแนนรวมคิดใหม่ตามนี้');
+  }
 
   async function closeJob() {
     let count = 0, wantXls = true;
@@ -75,6 +98,7 @@
     if (!ok) return;
     const id = jobId;
     if (wantXls) { const r = await api('results', { job_id: id }, 'กำลังสร้าง Excel...'); if (r && r.success) Dashboard.excel(r); }
+    jobId = ''; person = '';   // กลับมาที่งานล่าสุด (งานใหม่ที่เพิ่งเปิด)
     await start();
     UI.toast(`บันทึกงานแล้ว ${count} ใบ`);
   }
@@ -119,16 +143,21 @@
   app.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return;
     const s = b.dataset;
-    if (s.tab) { if (s.tab !== tab && await leave()) { tab = s.tab; shell(); show(); } }
+    if (s.tab === 'dash') { if (await leave()) { tab = 'dash'; jobId = ''; person = ''; start(); } }   // เข้า Dashboard = งานล่าสุด ข้อมูลสดเสมอ
+    else if (s.tab) { if (s.tab !== tab && await leave()) { tab = s.tab; shell(); show(); } }
     else if (s.lang && tab === 'dash') { const y = scrollY; lang = s.lang; Store.set('report_lang', lang); shell(); $$('[data-tab]').forEach(x => x.setAttribute('aria-pressed', x.dataset.tab === tab)); await dash(true); scrollTo(0, y); }
     else if (s.person) { person = s.person; draw(); $('#detail').scrollIntoView({ behavior: 'smooth' }); }
     else if (s.a === 'refresh' || s.a === 'reload') start();
     else if (s.a === 'excel') Dashboard.excel(res);
     else if (s.a === 'close') closeJob();
+    else if (s.weight) editWeights(s.weight);
+    else if (s.a === 'wcancel') { wt = null; draw(); }
+    else if (s.a === 'wsave') saveWeights();
     else if (s.a === 'add') { if (await leave()) { draft = Editor.copy(data.forms.find(f => f.config.id === formId)); edit(); } }
     else if (s.a === 'drop') { if (await leave()) edit(); }
     else if (s.a === 'logout') { if (await leave()) { sessionStorage.removeItem(TK); location.href = './'; } }
   });
+  app.addEventListener('input', e => { if (e.target.dataset.w) typeWeight(e.target); });
   app.addEventListener('change', async e => {
     const t = e.target;
     if (t.id === 'fsel') { formId = t.value; jobId = ''; person = ''; dash(); }
