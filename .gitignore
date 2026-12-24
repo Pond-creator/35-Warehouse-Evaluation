@@ -1,0 +1,9 @@
+# ห้ามขึ้น GitHub — โค้ดหลังบ้าน ข้อมูลพนักงาน และคู่มือภายใน
+gas/
+_local/
+SKILL.md
+.claude/
+*.xlsx
+*.csv
+*.pdf
+backup/
