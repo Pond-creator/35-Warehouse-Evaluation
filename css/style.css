@@ -116,7 +116,9 @@ td.l button{border:0;background:none;padding:0;color:var(--bar);text-decoration:
 .key{display:flex;gap:4px;flex-wrap:wrap;font-size:13px;margin-top:8px;align-items:center}.key span{padding:2px 9px}
 .qb{display:grid;grid-template-columns:minmax(180px,42%) 1fr 48px;gap:6px 12px;align-items:center;font-size:15px}
 .qb b{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
-.cm{border-left:4px solid var(--line);padding:4px 12px;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.cmh{margin-top:22px}
+.cm{border-left:4px solid var(--line);padding:4px 12px;margin:12px 0;overflow-wrap:anywhere}
+.cm ol{margin:4px 0 0;padding-left:26px}.cm li{margin-bottom:6px}.cm .tx{white-space:pre-wrap}
 
 /* แก้ไขฟอร์ม */
 .ed{border:1px solid var(--line);margin-bottom:18px}

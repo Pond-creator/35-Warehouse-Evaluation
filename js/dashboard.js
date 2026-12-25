@@ -12,11 +12,13 @@ const Dashboard = (() => {
     }).join('')}</div>`;
   }
 
+  // ความเห็นรวมเป็นรายคน (ลำดับคนตามฟอร์ม) แล้วไล่ข้อ 1, 2, 3 ตามลำดับที่ส่ง
   function comments(cfg, rows, R, lang) {
     const nm = (list, id, old) => { const x = list.find(y => y.id === id); return esc(x ? tr(x, 'name', lang) : old); };
     return cfg.comments.map(c => {
-      const list = rows.filter(r => String(r[c.id] ?? '') !== '');
-      return `<h3 style="margin-top:14px">${esc(tr(c, 'title', lang))}</h3>${list.length ? list.map(r => `<div class="cm"><b>${nm(cfg.people, r.person_id, r.person)}</b> <span class="mute">${R.from} ${nm(cfg.roles, r.role_id, r.role)}${r.dept ? ' · ' + nm(cfg.depts, r.dept_id, r.dept) : ''}</span>\n${esc(r[c.id])}</div>`).join('') : `<p class="mute">${R.noCm}</p>`}`;
+      const list = rows.filter(r => String(r[c.id] ?? '').trim() !== '');
+      const groups = cfg.people.map(p => list.filter(r => r.person_id === p.id)).filter(g => g.length);
+      return `<h3 class="cmh">${esc(tr(c, 'title', lang))}</h3>${groups.length ? groups.map(g => `<div class="cm"><b>${nm(cfg.people, g[0].person_id, g[0].person)}</b> <span class="mute">(${g.length})</span><ol>${g.map(r => `<li><span class="tx">${esc(String(r[c.id]).trim())}</span> <span class="mute">— ${nm(cfg.roles, r.role_id, r.role)}${r.dept ? ' · ' + nm(cfg.depts, r.dept_id, r.dept) : ''}</span></li>`).join('')}</ol></div>`).join('') : `<p class="mute">${R.noCm}</p>`}`;
     }).join('');
   }
 
